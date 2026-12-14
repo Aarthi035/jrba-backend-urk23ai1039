@@ -22,3 +22,14 @@ def test_health(client):
 
 def test_due_date_is_14_days_later():
     assert loans.due_date("2026-12-06") == "2026-12-20"
+
+
+# AI-assisted (Trae), checked by me
+def test_days_late_counts_days_after_due_date():
+    assert loans.days_late("2026-11-03", "2026-11-08") == 5
+    assert loans.calculate_fine("2026-11-03", "2026-11-08") == 10
+
+
+def test_days_late_is_zero_when_not_late():
+    assert loans.days_late("2026-11-03", "2026-11-01") == 0
+    assert loans.calculate_fine("2026-11-03", "2026-11-03") == 0
