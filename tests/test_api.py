@@ -42,3 +42,9 @@ def test_fine_is_capped_at_max_fine():
 def test_can_borrow_blocks_the_fourth_book():
     assert loans.can_borrow(2) is True
     assert loans.can_borrow(3) is False
+
+
+def test_is_overdue_compares_dates_not_strings():
+    assert loans.is_overdue("2026-11-24", None, "2026-12-06") is True
+    assert loans.is_overdue("2026-12-06", None, "2026-12-06") is False
+    assert loans.is_overdue("2026-11-24", "2026-11-30", "2026-12-06") is False
