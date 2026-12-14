@@ -41,6 +41,12 @@ def book_to_dict(row):
 CATEGORIES = {"Tamil", "Fiction", "Biography", "Science"}
 
 
+def api_key_ok():
+    """Write endpoints require the X-API-Key header; the key is read per request."""
+    expected = os.environ.get("LIBRARY_API_KEY", "kalvi-dev-key")
+    return request.headers.get("X-API-Key") == expected
+
+
 # AI-assisted (Trae), checked by me
 def validate_book(data):
     details = {}
@@ -126,6 +132,8 @@ def get_book(book_id):
 # AI-assisted (Trae), checked by me
 @app.route("/books", methods=["POST"])
 def create_book():
+    if not api_key_ok():
+        return jsonify({"error": "Invalid or missing API key"}), 401
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return jsonify({"error": "Request body must be JSON"}), 400
@@ -149,6 +157,8 @@ def create_book():
 # AI-assisted (Trae), checked by me
 @app.route("/books/<int:book_id>", methods=["PUT"])
 def update_book(book_id):
+    if not api_key_ok():
+        return jsonify({"error": "Invalid or missing API key"}), 401
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return jsonify({"error": "Request body must be JSON"}), 400
@@ -177,6 +187,8 @@ def update_book(book_id):
 # AI-assisted (Trae), checked by me
 @app.route("/books/<int:book_id>", methods=["DELETE"])
 def delete_book(book_id):
+    if not api_key_ok():
+        return jsonify({"error": "Invalid or missing API key"}), 401
     connection = get_db()
     existing = connection.execute(
         "SELECT id FROM books WHERE id = ?", (book_id,)
@@ -194,6 +206,22 @@ def delete_book(book_id):
     connection.commit()
     connection.close()
     return "", 204
+
+
+# AI-assisted (Trae), checked by me
+@app.errorhandler(404)
+def handle_not_found(error):
+    return jsonify({"error": "Not found"}), 404
+
+
+@app.errorhandler(405)
+def handle_method_not_allowed(error):
+    return jsonify({"error": "Method not allowed"}), 405
+
+
+@app.errorhandler(500)
+def handle_internal_error(error):
+    return jsonify({"error": "Internal server error"}), 500
 
 
 if not os.path.exists(DB_PATH):
