@@ -48,3 +48,16 @@ def test_is_overdue_compares_dates_not_strings():
     assert loans.is_overdue("2026-11-24", None, "2026-12-06") is True
     assert loans.is_overdue("2026-12-06", None, "2026-12-06") is False
     assert loans.is_overdue("2026-11-24", "2026-11-30", "2026-12-06") is False
+
+
+# AI-assisted (Trae), checked by me
+def test_member_summary_counts_active_overdue_and_fines():
+    member_loans = [
+        {"due_on": "2026-11-03", "returned_on": "2026-11-08", "fine": 10},
+        {"due_on": "2026-11-24", "returned_on": None, "fine": 0},
+    ]
+    assert loans.member_summary(member_loans, "2026-12-06") == {
+        "active_loans": 1,
+        "overdue_loans": 1,
+        "total_fine": 10,
+    }
