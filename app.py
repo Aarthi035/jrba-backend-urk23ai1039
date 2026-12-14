@@ -38,6 +38,37 @@ def book_to_dict(row):
     }
 
 
+CATEGORIES = {"Tamil", "Fiction", "Biography", "Science"}
+
+
+# AI-assisted (Trae), checked by me
+def validate_book(data):
+    details = {}
+    title = data.get("title")
+    if not isinstance(title, str) or not title.strip():
+        details["title"] = "title is required and must not be empty"
+    elif len(title.strip()) > 200:
+        details["title"] = "title must be at most 200 characters"
+
+    author = data.get("author")
+    if not isinstance(author, str) or not author.strip():
+        details["author"] = "author is required and must not be empty"
+    elif len(author.strip()) > 200:
+        details["author"] = "author must be at most 200 characters"
+
+    category = data.get("category")
+    if not isinstance(category, str) or category not in CATEGORIES:
+        details["category"] = "category must be one of Tamil, Fiction, Biography, Science"
+
+    copies = data.get("copies")
+    if isinstance(copies, bool) or not isinstance(copies, int):
+        details["copies"] = "copies must be a whole number between 0 and 50"
+    elif copies < 0 or copies > 50:
+        details["copies"] = "copies must be a whole number between 0 and 50"
+
+    return details
+
+
 # AI-assisted (Trae), checked by me
 def init_db():
     folder = os.path.dirname(os.path.abspath(__file__))
@@ -96,10 +127,15 @@ def get_book(book_id):
 @app.route("/books", methods=["POST"])
 def create_book():
     data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Request body must be JSON"}), 400
+    details = validate_book(data)
+    if details:
+        return jsonify({"error": "Validation failed", "details": details}), 400
     connection = get_db()
     cursor = connection.execute(
         "INSERT INTO books (title, author, category, copies) VALUES (?, ?, ?, ?)",
-        (data["title"], data["author"], data["category"], data["copies"]),
+        (data["title"].strip(), data["author"].strip(), data["category"], data["copies"]),
     )
     connection.commit()
     new_id = cursor.lastrowid
@@ -114,6 +150,11 @@ def create_book():
 @app.route("/books/<int:book_id>", methods=["PUT"])
 def update_book(book_id):
     data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Request body must be JSON"}), 400
+    details = validate_book(data)
+    if details:
+        return jsonify({"error": "Validation failed", "details": details}), 400
     connection = get_db()
     existing = connection.execute(
         "SELECT id FROM books WHERE id = ?", (book_id,)
@@ -123,7 +164,7 @@ def update_book(book_id):
         return jsonify({"error": "Book not found"}), 404
     connection.execute(
         "UPDATE books SET title = ?, author = ?, category = ?, copies = ? WHERE id = ?",
-        (data["title"], data["author"], data["category"], data["copies"], book_id),
+        (data["title"].strip(), data["author"].strip(), data["category"], data["copies"], book_id),
     )
     connection.commit()
     row = connection.execute(
