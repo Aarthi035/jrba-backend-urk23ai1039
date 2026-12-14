@@ -33,3 +33,7 @@ def test_days_late_counts_days_after_due_date():
 def test_days_late_is_zero_when_not_late():
     assert loans.days_late("2026-11-03", "2026-11-01") == 0
     assert loans.calculate_fine("2026-11-03", "2026-11-03") == 0
+
+
+def test_fine_is_capped_at_max_fine():
+    assert loans.calculate_fine("2026-10-01", "2026-11-25") == 100
