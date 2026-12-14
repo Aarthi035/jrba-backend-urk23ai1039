@@ -92,6 +92,69 @@ def get_book(book_id):
     return jsonify(book_to_dict(row))
 
 
+# AI-assisted (Trae), checked by me
+@app.route("/books", methods=["POST"])
+def create_book():
+    data = request.get_json(silent=True)
+    connection = get_db()
+    cursor = connection.execute(
+        "INSERT INTO books (title, author, category, copies) VALUES (?, ?, ?, ?)",
+        (data["title"], data["author"], data["category"], data["copies"]),
+    )
+    connection.commit()
+    new_id = cursor.lastrowid
+    row = connection.execute(
+        BOOK_SELECT + " WHERE books.id = ? GROUP BY books.id", (new_id,)
+    ).fetchone()
+    connection.close()
+    return jsonify(book_to_dict(row)), 201
+
+
+# AI-assisted (Trae), checked by me
+@app.route("/books/<int:book_id>", methods=["PUT"])
+def update_book(book_id):
+    data = request.get_json(silent=True)
+    connection = get_db()
+    existing = connection.execute(
+        "SELECT id FROM books WHERE id = ?", (book_id,)
+    ).fetchone()
+    if existing is None:
+        connection.close()
+        return jsonify({"error": "Book not found"}), 404
+    connection.execute(
+        "UPDATE books SET title = ?, author = ?, category = ?, copies = ? WHERE id = ?",
+        (data["title"], data["author"], data["category"], data["copies"], book_id),
+    )
+    connection.commit()
+    row = connection.execute(
+        BOOK_SELECT + " WHERE books.id = ? GROUP BY books.id", (book_id,)
+    ).fetchone()
+    connection.close()
+    return jsonify(book_to_dict(row))
+
+
+# AI-assisted (Trae), checked by me
+@app.route("/books/<int:book_id>", methods=["DELETE"])
+def delete_book(book_id):
+    connection = get_db()
+    existing = connection.execute(
+        "SELECT id FROM books WHERE id = ?", (book_id,)
+    ).fetchone()
+    if existing is None:
+        connection.close()
+        return jsonify({"error": "Book not found"}), 404
+    loan = connection.execute(
+        "SELECT id FROM loans WHERE book_id = ? LIMIT 1", (book_id,)
+    ).fetchone()
+    if loan is not None:
+        connection.close()
+        return jsonify({"error": "Book cannot be deleted because it has loans"}), 409
+    connection.execute("DELETE FROM books WHERE id = ?", (book_id,))
+    connection.commit()
+    connection.close()
+    return "", 204
+
+
 if not os.path.exists(DB_PATH):
     init_db()
 
